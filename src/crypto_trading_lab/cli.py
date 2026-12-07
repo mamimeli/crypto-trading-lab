@@ -28,8 +28,11 @@ from crypto_trading_lab.trading_rules import (
 )
 from crypto_trading_lab.strategy_comparison import (
     compare_strategies,
+    compare_versions,
     render_comparison,
+    render_version_comparison,
 )
+from crypto_trading_lab.complexity_control import StrategyComplexity
 from crypto_trading_lab.strategy_registry import StrategyRegistry
 from crypto_trading_lab.configuration.xdg import AppPaths
 
@@ -219,6 +222,50 @@ def compare_strategies_cmd(args: Any) -> int:
         registry=registry,
     )
     print(render_comparison(comparison))
+    return 0
+
+
+def _parse_complexity_json(raw: str, label: str) -> StrategyComplexity:
+    """Parse a StrategyComplexity JSON argument, or raise ValueError."""
+    import json
+
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"--{label} is not valid JSON: {exc}")
+    if not isinstance(data, dict):
+        raise ValueError(
+            f"--{label} must be a JSON object, got {type(data).__name__}"
+        )
+    try:
+        return StrategyComplexity.from_dict(data)
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"--{label} is not a valid complexity record: {exc}")
+
+
+def compare_strategy_versions_cmd(args: Any) -> int:
+    """Compare two versions of one strategy on complexity growth (ch. 35).
+
+    The registry keeps only the current complexity, so both versions are
+    supplied as JSON (the same shape chapter 35 records per version). With
+    both evidence numbers the complexity-growth warning fires when the newer
+    version grew more complex without enough evidence improvement; without
+    evidence it reports the rule as policy.
+    """
+    try:
+        previous = _parse_complexity_json(args.previous_json, "previous")
+        current = _parse_complexity_json(args.current_json, "current")
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    comparison = compare_versions(
+        previous,
+        current,
+        evidence_before=getattr(args, "evidence_before", None),
+        evidence_after=getattr(args, "evidence_after", None),
+        tolerance=Decimal(str(getattr(args, "tolerance", "0.10"))),
+    )
+    print(render_version_comparison(comparison))
     return 0
 
 
@@ -559,6 +606,51 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_paths_option(compare_parser)
 
+    versions_parser = subparsers.add_parser(
+        "compare-strategy-versions",
+        help="Compare two complexity snapshots of one strategy (chapter 35)",
+    )
+    versions_parser.add_argument(
+        "--previous",
+        dest="previous_json",
+        required=True,
+        help=(
+            "the previous version's complexity as JSON, e.g. "
+            '{"num_parameters": 2, "num_indicators": 1, "version": "1.0"}'
+        ),
+    )
+    versions_parser.add_argument(
+        "--current",
+        dest="current_json",
+        required=True,
+        help="the current version's complexity as JSON (same keys as --previous)",
+    )
+    versions_parser.add_argument(
+        "--evidence-before",
+        dest="evidence_before",
+        type=float,
+        default=None,
+        help=(
+            "the same performance metric from the previous version's backtest "
+            "(e.g. deflated Sharpe); supply both this and --evidence-after to "
+            "apply the complexity-growth rule"
+        ),
+    )
+    versions_parser.add_argument(
+        "--evidence-after",
+        dest="evidence_after",
+        type=float,
+        default=None,
+        help="the same performance metric from the current version's backtest",
+    )
+    versions_parser.add_argument(
+        "--tolerance",
+        type=float,
+        default=0.10,
+        help="relative tolerance for 'enough improvement' (default 0.10)",
+    )
+    _add_paths_option(versions_parser)
+
     list_lessons_parser = subparsers.add_parser(
         "list-lessons", help="List the lessons in the curriculum"
     )
@@ -613,6 +705,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return list_strategies(args)
     if args.command == "compare-strategies":
         return compare_strategies_cmd(args)
+    if args.command == "compare-strategy-versions":
+        return compare_strategy_versions_cmd(args)
     if args.command == "list-lessons":
         return list_lessons(args)
     if args.command == "list":

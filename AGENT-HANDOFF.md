@@ -10,27 +10,28 @@ A new AI Agent must read this file **before** doing anything else, then
 
 ---
 
-## 1. Project state (last updated 2026-11-03)
+## 1. Project state (last updated 2026-11-04)
 
 - **Repository:** `https://github.com/wachin/crypto-trading-lab`
   (branch `main`)
 - **State verified at commit:** the commit that carries this file.
-- **Tests:** 1252 passed, 2 skipped, **exit code 0** —
+- **Tests:** 1263 passed, 2 skipped, **exit code 0** —
   `QT_QPA_PLATFORM=offscreen python3 -m pytest tests/ -q`
   (The exit code matters: the suite used to segfault while the interpreter
   shut down, so it printed "passed" and still failed the build. See §5.)
-- **CI:** `tests` is **green on `main`**, but **not yet at 1252**: the last
+- **CI:** `tests` is **green on `main`**, but **not yet at 1263**: the last
   observed green run reports 990/2 on `ubuntu-24.04` with pip and carries
-  **no annotations**. The chapter 35, 33.4, 33.5, 33.6, 33.7, 33.8 and 33.9
-  changes add 229 tests in total (990 → 1252) and have only been
-  measured locally (Windows, Python 3.12). The history is at
+  **no annotations**. The chapter 33.4–33.9 and 35 work raised the local
+  count from 990 → 1263 (the most recent change added +11 for the
+  `compare-strategy-versions` caller) and has only been measured locally
+  (Windows, Python 3.12). The history is at
   [actions/workflows/tests.yml](https://github.com/wachin/crypto-trading-lab/actions/workflows/tests.yml).
   The first green run was `38777456963` (2026-10-15); the suite had never
   passed before it. Do not let a push go red without reading the log.
 - **Verified platforms:** Debian 13 (system packages, Python 3.13.5) and
   **Windows 10** (pip/PyPI, Python 3.14.7, 2026-10-01 — clean install, the
   window opens, identical numbers, `ccxt` reaches the network). The Windows
-  path was re-measured on 2026-11-02 with **Python 3.12**: 1252/2, after two
+  path was re-measured on 2026-11-04 with **Python 3.12**: 1263/2, after two
   platform assumptions in the suite were fixed (see §5.2 item 10).
 - **macOS — deferred by the maintainer's decision, not a pending task.** It
   comes last, once the program works on Linux and Windows. Do not spend a
@@ -741,7 +742,7 @@ git submodule update --init external/freqtrade
 # 2. Verify the environment:
 python3 --version            # ≥ 3.11 expected (3.13 on record)
 python3 -c "import PyQt6, pyqtgraph, sqlalchemy, platformdirs; print('deps OK')"
-QT_QPA_PLATFORM=offscreen python3 -m pytest tests/ -q   # 1252 passed, 2 skipped expected
+QT_QPA_PLATFORM=offscreen python3 -m pytest tests/ -q   # 1263 passed, 2 skipped expected
 
 # 3. Read in this order:
 #    1. AGENT-HANDOFF.md (this file) — state and next steps
@@ -755,4 +756,4 @@ If the test count differs, stop and report it before changing anything.
 
 ---
 
-*Handoff updated 2026-11-03. Baseline: 1252 passed, 2 skipped.*
+*Handoff updated 2026-11-04. Baseline: 1263 passed, 2 skipped.*

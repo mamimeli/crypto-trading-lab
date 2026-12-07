@@ -56,6 +56,7 @@ def test_parser_exposes_every_chapter_22_command():
         "list-lessons",
         "glossary",
         "compare-strategies",
+        "compare-strategy-versions",
     ):
         assert expected in commands
 
@@ -293,6 +294,68 @@ def test_compare_strategies_rejects_an_unknown_strategy(tmp_path, capsys):
     captured = capsys.readouterr()
     assert code == 1
     assert "Unknown strategy" in captured.err
+
+
+# -- compare-strategy-versions (chapter 35) ---------------------------------
+PREV_JSON = json.dumps({"num_parameters": 2, "num_indicators": 1, "version": "1.0"})
+CUR_JSON = json.dumps(
+    {"num_parameters": 5, "num_indicators": 3, "version": "2.0"}
+)
+
+
+def test_compare_strategy_versions_warns_on_growth_without_evidence(capsys):
+    code = run(
+        [
+            "compare-strategy-versions",
+            "--previous",
+            PREV_JSON,
+            "--current",
+            CUR_JSON,
+            "--evidence-before",
+            "1.00",
+            "--evidence-after",
+            "1.02",
+        ]
+    )
+    output = capsys.readouterr().out
+    assert code == 0
+    assert "WARNING:" in output
+    assert "Complexity grew" in output
+
+
+def test_compare_strategy_versions_no_warning_when_evidence_improves(capsys):
+    code = run(
+        [
+            "compare-strategy-versions",
+            "--previous",
+            PREV_JSON,
+            "--current",
+            CUR_JSON,
+            "--evidence-before",
+            "1.00",
+            "--evidence-after",
+            "1.30",
+        ]
+    )
+    output = capsys.readouterr().out
+    assert code == 0
+    assert "No warning:" in output
+    assert "WARNING:" not in output
+
+
+def test_compare_strategy_versions_rejects_invalid_json(tmp_path, capsys):
+    code = run(
+        [
+            "compare-strategy-versions",
+            "--previous",
+            "this is not json",
+            "--current",
+            CUR_JSON,
+        ]
+    )
+    captured = capsys.readouterr()
+    assert code == 1
+    assert "not valid JSON" in captured.err
 
 
 # -- glossary --------------------------------------------------------------

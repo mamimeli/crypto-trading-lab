@@ -13,6 +13,13 @@ to the evidence the user supplies: the *same* performance metric from two
 backtests (e.g. both deflated Sharpe, or both total return), so the figures
 are comparable.
 
+The same file also closes the last open chapter-35 box: ``compare_versions``
+is the caller for ``complexity_growth_warning``. That rule complains when a
+new version of *one* strategy grew more complex without better evidence —
+the registry only stores the current complexity snapshot, so the two
+versions are supplied by the caller (the CLI takes them as JSON), which is
+exactly the record chapter 35 keeps per version.
+
 When no evidence is supplied the module does not pretend to decide. It
 reports the two complexities and the ``SIMPLER_WINS`` policy statement, so
 the warning stays honest about being policy rather than behaviour. That is
@@ -29,6 +36,7 @@ from typing import Any, Optional
 from crypto_trading_lab.complexity_control import (
     ComplexityComparison,
     StrategyComplexity,
+    complexity_growth_warning,
     prefer_simpler,
 )
 from crypto_trading_lab.research_warnings import SIMPLER_WINS
@@ -186,9 +194,121 @@ def render_comparison(comparison: StrategyComparison) -> str:
     return "\n".join(lines)
 
 
+@dataclass(frozen=True)
+class VersionComparison:
+    """The result of comparing two versions of one strategy (chapter 35).
+
+    ``previous`` and ``current`` are the complexity each version declared.
+    ``warning`` is the message from ``complexity_growth_warning`` when the
+    newer version grew more complex without enough evidence improvement,
+    and ``None`` otherwise (no growth, or growth that bought real evidence).
+    """
+
+    previous: StrategyComplexity
+    current: StrategyComplexity
+    evidence_before: Optional[Decimal] = None
+    evidence_after: Optional[Decimal] = None
+    tolerance: Decimal = DEFAULT_TOLERANCE
+    warning: Optional[str] = None
+
+    @property
+    def grew(self) -> bool:
+        """Whether the complexity score increased between versions."""
+        return self.current.score > self.previous.score
+
+    @property
+    def warns(self) -> bool:
+        """Whether the complexity-growth rule fired a warning."""
+        return self.warning is not None
+
+
+def compare_versions(
+    previous: StrategyComplexity,
+    current: StrategyComplexity,
+    *,
+    evidence_before: Any = None,
+    evidence_after: Any = None,
+    tolerance: Any = DEFAULT_TOLERANCE,
+) -> VersionComparison:
+    """Compare two complexity snapshots of one strategy (chapter 35).
+
+    Wraps ``complexity_control.complexity_growth_warning``. The registry only
+    keeps the current complexity, so both versions are supplied by the
+    caller — the CLI reads them as JSON, which is the same shape chapter 35
+    stores per version. ``evidence_before`` and ``evidence_after`` are the
+    *same* performance metric from the two versions' backtests.
+
+    ``evidence_before`` / ``evidence_after`` are optional. If either is
+    missing the rule cannot weigh growth against improvement, so it returns
+    no warning with an honest reason (see ``complexity_growth_warning``). The
+    comparison is read-only: it builds nothing on disk.
+    """
+    ev_before = _as_decimal(evidence_before)
+    ev_after = _as_decimal(evidence_after)
+    if ev_before is not None and ev_after is not None:
+        warning = complexity_growth_warning(
+            previous,
+            current,
+            ev_before,
+            ev_after,
+            tolerance=_as_tolerance(tolerance),
+        )
+    else:
+        # Missing evidence means the rule cannot weigh growth against
+        # improvement; the honest state is no warning and a policy statement,
+        # not a crash. complexity_growth_warning itself requires both numbers.
+        warning = None
+    return VersionComparison(
+        previous=previous,
+        current=current,
+        evidence_before=ev_before,
+        evidence_after=ev_after,
+        tolerance=_as_tolerance(tolerance),
+        warning=warning,
+    )
+
+
+def render_version_comparison(comparison: VersionComparison) -> str:
+    """One text block for the CLI or a report (chapter 35)."""
+    lines: list[str] = []
+    lines.append("Comparing two versions of one strategy (chapter 35)")
+    lines.append("")
+    lines.append("Complexity (what each version declares):")
+    lines.append(f"  previous: score {comparison.previous.score}"
+                 f" — {comparison.previous.describe()}")
+    lines.append(f"  current:  score {comparison.current.score}"
+                 f" — {comparison.current.describe()}")
+    lines.append("")
+
+    if comparison.evidence_before is not None and comparison.evidence_after is not None:
+        lines.append("Evidence supplied (same metric from the two backtests):")
+        lines.append(f"  before: {comparison.evidence_before}")
+        lines.append(f"  after:  {comparison.evidence_after}")
+        lines.append("")
+    else:
+        lines.append("No evidence supplied — the growth warning is shown as "
+                     "policy, not as a decision.")
+        lines.append("Supply --evidence-before and --evidence-after (the same "
+                     "metric from both versions) to apply the rule.")
+        lines.append("")
+
+    if comparison.warns and comparison.warning is not None:
+        lines.append("WARNING: " + comparison.warning)
+    elif comparison.grew:
+        lines.append("No warning: complexity grew but the newer version brought "
+                     f"enough evidence improvement (>{comparison.tolerance:.0%}).")
+    else:
+        lines.append("No warning: the newer version did not grow more complex.")
+
+    return "\n".join(lines)
+
+
 __all__ = [
     "StrategyComparison",
     "compare_strategies",
     "render_comparison",
+    "VersionComparison",
+    "compare_versions",
+    "render_version_comparison",
     "DEFAULT_TOLERANCE",
 ]

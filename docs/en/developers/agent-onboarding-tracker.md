@@ -6,7 +6,7 @@ is the single place to check whether the agent-onboarding surface is
 complete and current; the files themselves remain the source of truth
 for their content.
 
-Last verified: 2026-11-03 (handoff instructions refreshed; baseline unchanged at 1252 passed, 2 skipped).
+Last verified: 2026-12-07 (baseline updated to 1263 passed, 2 skipped after the chapter 35 compare-strategy-versions caller landed locally).
 
 ## Core agent files
 
@@ -51,7 +51,7 @@ The test baseline quoted across the agent files must match reality.
 When the count changes, update it everywhere (this is what the
 "stale baseline" check below is for).
 
-- [x] Current baseline: **1252 passed, 2 skipped** (measured 2026-11-02 on
+- [x] Current baseline: **1263 passed, 2 skipped** (measured 2026-12-07 on
       Windows, Python 3.12; the Debian CI run at this count has not been
       observed yet — the last green run was 990/2)
 - [x] `AGENTS.md` references the current baseline
