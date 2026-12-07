@@ -74,7 +74,7 @@ cryptocurrency research laboratory. Follow these rules exactly.
 3. Make small changes. After every change run:
        QT_QPA_PLATFORM=offscreen python3 -m pytest tests/ -q
     and check the command's EXIT CODE is 0, not only the printed count
-    (baseline: 1252 passed, 2 skipped). If either changes, report it: a
+    (baseline: 1263 passed, 2 skipped). If either changes, report it: a
     suite that prints "passed" and exits non-zero is a bug, not a detail.
 4. Do NOT install dependencies. If one is genuinely needed, STOP and
    report: package name, source (Debian or PyPI), reason, and the exact
@@ -267,7 +267,7 @@ cd crypto-trading-lab
 # 3. Verify the environment, then the baseline
 python3 -c "import pyqtgraph, sqlalchemy, platformdirs; print('deps OK')"
 QT_QPA_PLATFORM=offscreen python3 -m pytest tests/ -q
-# → 1252 passed, 2 skipped
+# → 1263 passed, 2 skipped
 
 # 4. Run it
 PYTHONPATH=src python3 -m crypto_trading_lab
@@ -275,7 +275,7 @@ PYTHONPATH=src python3 -m crypto_trading_lab
 
 Run step 3 **before** you change anything. The suite is offline and takes well
 under a minute, so it is the cheapest way to know your setup is sound — if it
-prints anything other than `1252 passed, 2 skipped`, the problem is the
+prints anything other than `1263 passed, 2 skipped`, the problem is the
 environment, not your change, and it is worth fixing first. Two of those
 packages are easy to leave out and neither failure looks like a missing
 dependency:
@@ -332,7 +332,7 @@ Python package, which is what macOS and Windows need and what a Linux user
 may prefer for an isolated environment.
 
 > **What is verified.** Debian 13 with the system packages is the supported
-> stack: **1252 passed, 2 skipped**. **Windows is also verified**: on Windows
+> stack: **1263 passed, 2 skipped**. **Windows is also verified**: on Windows
 > 10 with Python 3.14.7 from PyPI (2026-10-01 — clean install, the window
 > opens, identical numbers) and again on 2026-10-31 with Python 3.12, after
 > two platform assumptions in the suite were fixed; see
@@ -370,7 +370,7 @@ python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
-QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q   # → 1252 passed, 2 skipped
+QT_QPA_PLATFORM=offscreen python -m pytest tests/ -q   # → 1263 passed, 2 skipped
 python -m crypto_trading_lab
 ```
 
@@ -414,8 +414,39 @@ python -m pip install --upgrade pip
 pip install -r requirements-all.txt
 python -m pip install -e ".[dev,ccxt,pdf,credentials]"
 $env:QT_QPA_PLATFORM = "offscreen"
-python -m pytest tests/ -q   # → 1252 passed, 2 skipped
+python -m pytest tests/ -q   # → 1263 passed, 2 skipped
 python -m crypto_trading_lab
+```
+
+#### First time vs. every day
+
+You only run the **whole sequence above once** — the very first time you set up
+the project on that machine. It creates the virtual environment, installs every
+dependency, and verifies the test baseline.
+
+After that, opening the program is always just **two commands**, in this order:
+
+```powershell
+# 1. Activate the virtual environment (do this first)
+.\.venv\Scripts\Activate.ps1
+
+# 2. Launch the program (do this second)
+python -m crypto_trading_lab
+```
+
+Always activate first, then launch — `python -m crypto_trading_lab` needs the
+virtual environment's packages to be on `PATH`, and that only happens after
+activation. If PowerShell blocks the activation script, see
+[The activation error, and the safe fix](#the-activation-error-and-the-safe-fix)
+above.
+
+To run the tests again later (for example after a change), activate the
+environment and then run:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+$env:QT_QPA_PLATFORM = "offscreen"
+python -m pytest tests/ -q   # → 1263 passed, 2 skipped
 ```
 
 On Windows there is no `python3`: use `py -3` or `python`. Paths use `\`,
@@ -904,7 +935,7 @@ profit.
 
 ```bash
 QT_QPA_PLATFORM=offscreen python3 -m pytest tests/ -q
-# → 1252 passed, 2 skipped
+# → 1263 passed, 2 skipped
 # → and it must exit 0
 ```
 
